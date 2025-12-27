@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IP Security Redirect</title>
+  <script>
+    // Replace this URL if you want to target a different API or include an IP parameter.
+    const API_URL = 'https://vpnapi.io/api/?key=8f5c4e1656774c2ea970c0b22f7a7525';
+
+    // Where to send allowed and blocked users
+    const ALLOWED_REDIRECT = 'asn.html';
+    const BLOCKED_REDIRECT  = 'https://blocked.com';
+
+    // Helper: perform the check and redirect
+    async function checkAndRedirect() {
+      try {
+        const resp = await fetch(API_URL, { cache: 'no-store' });
+        if (!resp.ok) throw new Error('API response not OK: ' + resp.status);
+
+        const json = await resp.json();
+
+        // Defensive checks in case the API shape differs
+        const sec = json && json.security;
+        const vpn   = sec && Boolean(sec.vpn);
+        const proxy = sec && Boolean(sec.proxy);
+        const tor   = sec && Boolean(sec.tor);
+        const relay = sec && Boolean(sec.relay);
+
+        // If any of the flags are true -> block
+        const anyBad = vpn || proxy || tor || relay;
+
+        if (!anyBad) {
+          // All flags false -> allowed
+          window.location.replace(ALLOWED_REDIRECT);
+        } else {
+          // Any flag true -> blocked
+          window.location.replace(BLOCKED_REDIRECT);
+        }
+      } catch (err) {
+        // If something goes wrong (CORS, network, unexpected JSON),
+        // fail closed and redirect to blocked site.
+        console.error('IP check failed — redirecting to block page:', err);
+        window.location.replace(BLOCKED_REDIRECT);
+      }
+    }
+
+    // Run as soon as possible
+    checkAndRedirect();
+  </script>
+</head>
+<body>
+  <p></p>
+</body>
+</html>
